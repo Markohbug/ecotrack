@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api/client';
 
 const WASTE_TYPES = [
   { value: 'ORGANIC', label: 'Organic (Food & Garden)', color: 'bg-green-600' },
@@ -34,39 +35,17 @@ export default function NewPickupPage() {
     setError('');
     setLoading(true);
 
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setError('Please login first');
-      setLoading(false);
-      return;
-    }
-
     try {
-      const response = await fetch('http://localhost:5000/api/pickups', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          ...formData,
-          weightKg: parseFloat(formData.weightKg),
-          latitude: parseFloat(formData.latitude),
-          longitude: parseFloat(formData.longitude),
-        }),
+      await api.post('/api/v1/pickups', {
+        ...formData,
+        weightKg: parseFloat(formData.weightKg),
+        latitude: parseFloat(formData.latitude),
+        longitude: parseFloat(formData.longitude),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || 'Failed to create pickup request');
-        setLoading(false);
-        return;
-      }
-
       router.push('/user/dashboard');
-    } catch (err) {
-      setError('Unable to connect to server');
+    } catch (err: any) {
+      setError(err.detail || 'Unable to connect to server');
       setLoading(false);
     }
   };

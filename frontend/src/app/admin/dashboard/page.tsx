@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { api } from '@/lib/api/client';
 
 interface Stats {
   totalUsers: number;
@@ -22,12 +23,8 @@ export default function AdminDashboard() {
   }, []);
 
   const fetchStats = async () => {
-    const token = localStorage.getItem('token');
     try {
-      const res = await fetch('http://localhost:5000/api/admin/stats', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const data = await api.get<{ stats: Stats }>('/api/v1/admin/stats');
       setStats(data.stats);
     } catch (err) {
       console.error('Failed to fetch stats', err);

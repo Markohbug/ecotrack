@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { api } from '@/lib/api/client';
 
 interface Message {
   id: string;
@@ -66,11 +67,7 @@ export default function ChatBot() {
 
   const startConversation = useCallback(async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/chatbot/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const data = await response.json();
+      const data = await api.post<{ message: string; session_id: string }>('/api/v1/chatbot/start', {}, { skipAuth: true });
       
       if (data.message) {
         const welcomeMsg = {
@@ -80,7 +77,7 @@ export default function ChatBot() {
           timestamp: new Date(),
         };
         setMessages([welcomeMsg]);
-        setSessionId(data.sessionId);
+        setSessionId(data.session_id);
         
         if (voiceEnabledRef.current) {
           speak(data.message);
@@ -145,34 +142,29 @@ export default function ChatBot() {
     setIsTyping(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/chatbot/message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: userMessage.content,
-          sessionId,
-        }),
-      });
+      const data = await api.post<{ bot_message: { id: string; content: string; created_at: string; metadata?: { suggestions?: string[] } }; session_id: string }>(
+        '/api/v1/chatbot/message',
+        { message: userMessage.content, session_id: sessionId },
+        { skipAuth: true }
+      );
       
-      const data = await response.json();
-      
-      if (data.botMessage) {
+      if (data.bot_message) {
         const botMsg = {
-          id: data.botMessage.id,
-          content: data.botMessage.content,
+          id: data.bot_message.id,
+          content: data.bot_message.content,
           sender: 'bot' as const,
-          timestamp: new Date(data.botMessage.createdAt),
-          metadata: data.botMessage.metadata,
+          timestamp: new Date(data.bot_message.created_at),
+          metadata: data.bot_message.metadata,
         };
         setMessages(prev => [...prev, botMsg]);
         
         // Speak bot response if voice enabled
         if (voiceEnabledRef.current) {
-          speak(data.botMessage.content);
+          speak(data.bot_message.content);
         }
         
-        if (data.sessionId) {
-          setSessionId(data.sessionId);
+        if (data.session_id) {
+          setSessionId(data.session_id);
         }
       }
     } catch (error) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { api } from '@/lib/api/client';
 
 interface Payment {
   id: string;
@@ -21,14 +22,11 @@ export default function UserPayments() {
   }, []);
 
   const fetchData = async () => {
-    const token = localStorage.getItem('token');
     try {
-      const [walletRes, paymentsRes] = await Promise.all([
-        fetch('http://localhost:5000/api/payments/wallet', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('http://localhost:5000/api/payments/history', { headers: { Authorization: `Bearer ${token}` } }),
+      const [walletData, paymentsData] = await Promise.all([
+        api.get<{ wallet: any }>('/api/v1/payments/wallet'),
+        api.get<{ payments: Payment[] }>('/api/v1/payments/history'),
       ]);
-      const walletData = await walletRes.json();
-      const paymentsData = await paymentsRes.json();
       setWallet(walletData.wallet);
       setPayments(paymentsData.payments || []);
     } catch (err) {

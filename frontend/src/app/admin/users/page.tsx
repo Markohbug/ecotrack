@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { api } from '@/lib/api/client';
 
 interface User {
   id: string;
@@ -19,13 +20,11 @@ export default function AdminUsers() {
   const [roleFilter, setRoleFilter] = useState('ALL');
 
   const fetchUsers = useCallback(async () => {
-    const token = localStorage.getItem('token');
     try {
-      const url = roleFilter === 'ALL' 
-        ? 'http://localhost:5000/api/admin/users' 
-        : `http://localhost:5000/api/admin/users?role=${roleFilter}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
+      const path = roleFilter === 'ALL'
+        ? '/api/v1/admin/users'
+        : `/api/v1/admin/users?role=${roleFilter}`;
+      const data = await api.get<{ users: User[] }>(path);
       setUsers(data.users || []);
     } catch (err) {
       console.error('Failed to fetch users', err);
@@ -39,13 +38,8 @@ export default function AdminUsers() {
   }, []);
 
   const toggleUserStatus = async (userId: string, isActive: boolean) => {
-    const token = localStorage.getItem('token');
     try {
-      await fetch(`http://localhost:5000/api/admin/users/${userId}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: !isActive }),
-      });
+      await api.put(`/api/v1/admin/users/${userId}`, { isActive: !isActive });
       fetchUsers();
     } catch (err) {
       console.error('Failed to update user', err);

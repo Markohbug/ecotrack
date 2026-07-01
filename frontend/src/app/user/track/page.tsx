@@ -1,24 +1,39 @@
 'use client';
 
 import { useState } from 'react';
+import { api, ApiError } from '@/lib/api/client';
 
 export default function TrackCollector() {
   const [pickupId, setPickupId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [collector, setCollector] = useState<{ id: string | null; name: string | null } | null>(null);
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setLoading(false);
+    setCollector(null);
+    try {
+      const data = await api.get<{ collector: { id: string | null; name: string | null } }>(
+        `/api/v1/tracking/by-pickup/${pickupId}`
+      );
+      if (!data.collector?.id) {
+        setError('No collector assigned to this pickup yet');
+      } else {
+        setCollector(data.collector);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : 'Failed to track pickup');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Track Your Collector</h1>
-      
+
       <div className="bg-white rounded-2xl shadow-sm p-6 mb-6">
         <form onSubmit={handleTrack} className="flex gap-4">
           <input
@@ -38,6 +53,11 @@ export default function TrackCollector() {
           </button>
         </form>
         {error && <p className="text-red-500 mt-2">{error}</p>}
+        {collector && (
+          <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl">
+            <p className="text-green-800 font-medium">Collector: {collector.name}</p>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl shadow-sm p-12 text-center">

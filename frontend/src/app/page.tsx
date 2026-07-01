@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api/client';
 
 export default function HomePage() {
   const [loaded, setLoaded] = useState(false);
-  const [stats] = useState({
+  const [scrolled, setScrolled] = useState(false);
+  const [stats, setStats] = useState({
     co2Saved: '12,450',
     totalPickups: '8,230',
     activeCollectors: '156',
@@ -14,29 +16,69 @@ export default function HomePage() {
 
   useEffect(() => {
     setLoaded(true);
+    const fetchStats = async () => {
+      try {
+        const data = await api.get<{ co2Saved?: string; totalPickups?: string; activeCollectors?: string; happyUsers?: string; co2_saved?: string; total_pickups?: string; active_collectors?: string; happy_users?: string }>(
+          '/api/v1/public/stats',
+          { skipAuth: true }
+        );
+        if (data) {
+          setStats({
+            co2Saved: data.co2Saved ?? data.co2_saved ?? stats.co2Saved,
+            totalPickups: data.totalPickups ?? data.total_pickups ?? stats.totalPickups,
+            activeCollectors: data.activeCollectors ?? data.active_collectors ?? stats.activeCollectors,
+            happyUsers: data.happyUsers ?? data.happy_users ?? stats.happyUsers,
+          });
+        }
+      } catch (err) {
+        console.warn('Failed to fetch public stats:', err);
+      }
+    };
+    fetchStats();
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 80);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
     <div className="min-h-screen overflow-x-hidden">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
+      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled ? 'bg-white/90 backdrop-blur-md shadow-sm' : ''
+        }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
-            <div className="flex items-center space-x-2">
-              <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl flex items-center justify-center shadow-lg shadow-green-500/30 animate-float">
-                <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-              </div>
-              <span className="text-2xl font-bold text-white drop-shadow-lg">EcoTrack</span>
+            <div className="flex items-center">
+              <img src="/logo.png" alt="EcoTrack" className={`w-12 h-12 rounded-2xl drop-shadow-lg ${
+                scrolled ? '' : 'brightness-0 invert'
+              }`} />
             </div>
             <nav className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="text-white/90 hover:text-white transition-colors font-medium">Features</a>
-              <a href="#how-it-works" className="text-white/90 hover:text-white transition-colors font-medium">How It Works</a>
-              <Link href="/about" className="text-white/90 hover:text-white transition-colors font-medium">About</Link>
-              <Link href="/faq" className="text-white/90 hover:text-white transition-colors font-medium">FAQ</Link>
-              <Link href="/auth/login" className="text-white hover:text-white/90 font-medium px-4 py-2 rounded-xl hover:bg-white/10 transition-all">Sign In</Link>
-              <Link href="/auth/register" className="bg-white text-green-600 px-6 py-2.5 rounded-xl font-semibold hover:bg-green-50 transition-all shadow-lg shadow-white/25">
+              <a href="#features" className={`transition-colors font-medium ${
+                scrolled ? 'text-gray-700 hover:text-green-600' : 'text-white/90 hover:text-white'
+              }`}>Features</a>
+              <a href="#how-it-works" className={`transition-colors font-medium ${
+                scrolled ? 'text-gray-700 hover:text-green-600' : 'text-white/90 hover:text-white'
+              }`}>How It Works</a>
+              <Link href="/about" className={`transition-colors font-medium ${
+                scrolled ? 'text-gray-700 hover:text-green-600' : 'text-white/90 hover:text-white'
+              }`}>About</Link>
+              <Link href="/faq" className={`transition-colors font-medium ${
+                scrolled ? 'text-gray-700 hover:text-green-600' : 'text-white/90 hover:text-white'
+              }`}>FAQ</Link>
+              <Link href="/auth/login" className={`font-medium px-4 py-2 rounded-xl transition-all ${
+                scrolled
+                  ? 'text-gray-700 hover:bg-gray-100'
+                  : 'text-white hover:text-white/90 hover:bg-white/10'
+              }`}>Sign In</Link>
+              <Link href="/auth/register" className={`px-6 py-2.5 rounded-xl font-semibold transition-all shadow-lg ${
+                scrolled
+                  ? 'bg-green-500 text-white hover:bg-green-600 shadow-green-500/30'
+                  : 'bg-white text-green-600 hover:bg-green-50 shadow-white/25'
+              }`}>
                 Get Started
               </Link>
             </nav>
@@ -288,12 +330,7 @@ export default function HomePage() {
           <div className="grid md:grid-cols-4 gap-12">
             <div>
               <div className="flex items-center space-x-2 mb-6">
-                <div className="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                </div>
-                <span className="text-xl font-bold">EcoTrack</span>
+                <img src="/logo.png" alt="EcoTrack" className="w-10 h-10 rounded-xl" />
               </div>
               <p className="text-gray-400 text-sm leading-relaxed">
                 Smart waste management for a cleaner, greener Nigeria. Together, we can make a difference.

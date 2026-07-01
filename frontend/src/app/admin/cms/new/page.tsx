@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { api } from '@/lib/api/client';
 
 export default function NewCMSPage() {
   const router = useRouter();
@@ -25,22 +26,10 @@ export default function NewCMSPage() {
     setSaving(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/cms', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(form)
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Failed to create page');
-      }
+      await api.post('/api/v1/cms', form);
       router.push('/admin/cms');
     } catch (err: any) {
-      setError(err.message);
+      setError(err.detail || 'Failed to create page');
     } finally {
       setSaving(false);
     }

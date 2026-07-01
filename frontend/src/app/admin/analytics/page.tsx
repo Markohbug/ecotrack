@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { api } from '@/lib/api/client';
 
 export default function AdminAnalytics() {
   const [revenue, setRevenue] = useState<any>(null);
@@ -12,14 +13,11 @@ export default function AdminAnalytics() {
   }, []);
 
   const fetchAnalytics = async () => {
-    const token = localStorage.getItem('token');
     try {
-      const [revRes, pickupRes] = await Promise.all([
-        fetch('http://localhost:5000/api/admin/revenue?period=30', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('http://localhost:5000/api/admin/pickups?period=30', { headers: { Authorization: `Bearer ${token}` } }),
+      const [revData, pickupData] = await Promise.all([
+        api.get<any>('/api/v1/admin/revenue?period=30'),
+        api.get<any>('/api/v1/admin/pickups?period=30'),
       ]);
-      const revData = await revRes.json();
-      const pickupData = await pickupRes.json();
       setRevenue(revData);
       setPickups(pickupData);
     } catch (err) {

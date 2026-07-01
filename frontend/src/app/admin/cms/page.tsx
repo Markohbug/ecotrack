@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api/client';
 
 interface CMSPage {
   id: string;
@@ -21,11 +22,8 @@ export default function AdminCMS() {
 
   const fetchPages = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
-      let url = 'http://localhost:5000/api/cms';
-      if (filter !== 'ALL') url += `?status=${filter}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
+      const path = filter === 'ALL' ? '/api/v1/cms' : `/api/v1/cms?status=${filter}`;
+      const data = await api.get<{ pages: CMSPage[] }>(path);
       setPages(data.pages || []);
     } catch (err) {
       console.error('Failed to fetch pages', err);
@@ -41,11 +39,7 @@ export default function AdminCMS() {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this page?')) return;
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`http://localhost:5000/api/cms/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await api.del(`/api/v1/cms/${id}`);
       fetchPages();
     } catch (err) {
       console.error('Failed to delete page', err);

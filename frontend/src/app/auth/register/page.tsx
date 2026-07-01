@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api/client';
+import { useAuth } from '@/lib/context/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -22,23 +25,14 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+      const data = await api.post<{ token: string; user: any }>(
+        '/api/v1/auth/register',
+        formData,
+        { skipAuth: true },
+      );
 
-      const data = await response.json();
+      login(data.token, data.user);
 
-      if (!response.ok) {
-        setError(data.error || 'Registration failed');
-        setLoading(false);
-        return;
-      }
-
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      
       if (data.user.role === 'ADMIN') {
         router.push('/admin/dashboard');
       } else if (data.user.role === 'COLLECTOR') {
@@ -46,8 +40,9 @@ export default function RegisterPage() {
       } else {
         router.push('/user/dashboard');
       }
-    } catch (err) {
-      setError('Unable to connect to server');
+    } catch (err: any) {
+      setError(err.detail || 'Unable to connect to server');
+    } finally {
       setLoading(false);
     }
   };
@@ -57,12 +52,7 @@ export default function RegisterPage() {
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center space-x-2 mb-6">
-            <div className="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center">
-              <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </div>
-            <span className="text-2xl font-bold text-gray-900">EcoTrack</span>
+            <img src="/logo.png" alt="EcoTrack" className="w-12 h-12 rounded-xl" />
           </Link>
           <h1 className="text-3xl font-bold text-gray-900">Create your account</h1>
           <p className="text-gray-500 mt-2">Join EcoTrack and start tracking your waste</p>

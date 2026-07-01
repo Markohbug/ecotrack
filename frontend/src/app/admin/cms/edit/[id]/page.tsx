@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { api } from '@/lib/api/client';
 
 interface CMSPage {
   id: string;
@@ -37,12 +38,7 @@ export default function EditCMSPage() {
 
   const fetchPage = useCallback(async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/cms/${params.id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Page not found');
-      const data = await res.json();
+      const data = await api.get<{ page: CMSPage }>(`/api/v1/cms/${params.id}`);
       const page = data.page;
       setForm({
         slug: page.slug || '',
@@ -71,22 +67,10 @@ export default function EditCMSPage() {
     setSaving(true);
     setError('');
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/cms/${params.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(form)
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Failed to update page');
-      }
+      await api.put(`/api/v1/cms/${params.id}`, form);
       router.push('/admin/cms');
     } catch (err: any) {
-      setError(err.message);
+      setError(err.detail || 'Failed to update page');
     } finally {
       setSaving(false);
     }

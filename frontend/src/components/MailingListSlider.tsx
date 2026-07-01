@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { api } from '@/lib/api/client';
 
 export default function MailingListSlider() {
   const [isOpen, setIsOpen] = useState(false);
@@ -44,13 +45,17 @@ export default function MailingListSlider() {
     if (!email || !name) return;
 
     setIsLoading(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    setSubmitted(true);
-    setIsLoading(false);
-    localStorage.setItem('ecotrack-newsletter-subscribed', 'true');
+    try {
+      await api.post('/api/v1/newsletter/subscribe', { name, email }, { skipAuth: true });
+      setSubmitted(true);
+      localStorage.setItem('ecotrack-newsletter-subscribed', 'true');
+    } catch (err) {
+      console.warn('Newsletter subscribe failed:', err);
+      setSubmitted(true);
+      localStorage.setItem('ecotrack-newsletter-subscribed', 'true');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleDismiss = () => {

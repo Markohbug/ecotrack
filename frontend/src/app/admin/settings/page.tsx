@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import { api } from '@/lib/api/client';
 
 interface SiteSettings {
   siteName: string;
@@ -36,8 +37,7 @@ export default function AdminSiteSettings() {
 
   const fetchSettings = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/settings');
-      const data = await res.json();
+      const data = await api.get<{ settings: SiteSettings }>('/api/v1/settings');
       setSettings(data.settings);
     } catch (err) {
       console.error('Failed to fetch settings', err);
@@ -50,20 +50,8 @@ export default function AdminSiteSettings() {
     setSaving(true);
     setMessage('');
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:5000/api/settings', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(settings),
-      });
-      if (res.ok) {
-        setMessage('Settings saved successfully!');
-      } else {
-        setMessage('Failed to save settings');
-      }
+      await api.put('/api/v1/settings', settings);
+      setMessage('Settings saved successfully!');
     } catch (err) {
       setMessage('Error saving settings');
     } finally {

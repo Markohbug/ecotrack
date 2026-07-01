@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { api } from '@/lib/api/client';
 
 interface Pickup {
   id: string;
@@ -22,13 +23,11 @@ export default function AdminPickups() {
   const [statusFilter, setStatusFilter] = useState('ALL');
 
   const fetchPickups = useCallback(async () => {
-    const token = localStorage.getItem('token');
     try {
-      const url = statusFilter === 'ALL' 
-        ? 'http://localhost:5000/api/pickups/all' 
-        : `http://localhost:5000/api/pickups/all?status=${statusFilter}`;
-      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json();
+      const path = statusFilter === 'ALL'
+        ? '/api/v1/admin/pickups'
+        : `/api/v1/admin/pickups?status=${statusFilter}`;
+      const data = await api.get<{ pickupRequests: Pickup[] }>(path);
       setPickups(data.pickupRequests || []);
     } catch (err) {
       console.error('Failed to fetch pickups', err);

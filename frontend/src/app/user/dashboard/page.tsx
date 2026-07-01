@@ -1,28 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api/client';
+import { useAuth } from '@/lib/context/AuthContext';
 
 export default function UserDashboard() {
-  const [stats] = useState({
-    totalPickups: 12,
-    co2Saved: 245,
-    points: 1250,
-    nextPickup: 'Tomorrow, 9:00 AM'
-  });
+  const { user } = useAuth();
+  const [stats, setStats] = useState({ totalPickups: 0, co2Saved: 0, points: 0, nextPickup: 'No upcoming' });
+  const [recentPickups, setRecentPickups] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const recentPickups = [
-    { id: 1, type: 'Mixed', status: 'Completed', date: '2024-01-10', amount: 1500 },
-    { id: 2, type: 'Plastic', status: 'Completed', date: '2024-01-07', amount: 2000 },
-    { id: 3, type: 'Organic', status: 'Completed', date: '2024-01-03', amount: 1000 },
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [dashData, pickupData] = await Promise.all([
+          api.get<{ totalPickups: number; co2Saved: number; points: number; nextPickup: string }>('/api/v1/dashboard'),
+          api.get<{ pickups: any[] }>('/api/v1/pickups?limit=3'),
+        ]);
+        setStats(dashData);
+        setRecentPickups(pickupData.pickups || []);
+      } catch {
+        // fallback to defaults
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
 
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Welcome Section */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-navy-900">Welcome back, John!</h1>
+          <h1 className="text-2xl font-bold text-navy-900">Welcome back, {user?.name || 'User'}!</h1>
           <p className="text-navy-500">Here&apos;s your waste management overview</p>
         </div>
         <Link href="/user/pickup/new" className="eco-btn-primary mt-4 md:mt-0 inline-flex items-center space-x-2">

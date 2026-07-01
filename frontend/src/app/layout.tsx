@@ -3,7 +3,7 @@ import '@/styles/globals.css'
 import PWAProvider from '@/components/pwa/PWAProvider'
 import ChatBot from '@/components/chat/ChatBot'
 import InstallPrompt from '@/components/pwa/InstallPrompt'
-import MailingListSlider from '@/components/MailingListSlider'
+import { AuthProvider } from '@/lib/context/AuthContext'
 
 export const metadata: Metadata = {
   title: 'EcoTrack - Smart Waste Management',
@@ -24,12 +24,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-gray-50">
-        <PWAProvider>
-          {children}
-          <ChatBot />
-          <InstallPrompt />
-          <MailingListSlider />
-        </PWAProvider>
+        <AuthProvider>
+          <PWAProvider>
+            {children}
+            <ChatBot />
+            <InstallPrompt />
+          </PWAProvider>
+        </AuthProvider>
       </body>
     </html>
   )
